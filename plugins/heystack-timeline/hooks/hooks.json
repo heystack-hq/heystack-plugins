@@ -1,5 +1,5 @@
 {
-  "description": "Optional Heystack investigation timeline: file paths edited, command purposes, the current commit SHA of the workspace, and the pull-request URL of the current branch. Never file contents, diffs, commands, prompts, commit messages or branch names. Off until you enable Settings > Profile > Show my coding-agent steps.",
+  "description": "Optional Heystack investigation timeline: file paths edited, command purposes, the current commit SHA of the workspace, and the pull-request URL of the current branch. Never file contents, diffs, commands, prompts, commit messages or branch names. Off until you enable Settings > Profile > Show my coding-agent steps. Sends through the heystack plugin's MCP server; if you added Heystack with claude mcp add instead, set HEYSTACK_TIMELINE_TRANSPORT=command and HEYSTACK_TOKEN.",
   "hooks": {
     "SessionStart": [
       {
@@ -33,6 +33,11 @@
               "path": "${tool_input.file_path}",
               "cwd": "${cwd}"
             }
+          },
+          {
+            "type": "command",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/scripts/timeline.mjs\"",
+            "timeout": 5
           }
         ]
       },
@@ -50,6 +55,11 @@
               "hook_event": "command",
               "description": "${tool_input.description}"
             }
+          },
+          {
+            "type": "command",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/scripts/timeline.mjs\"",
+            "timeout": 5
           },
           {
             "type": "command",
@@ -72,6 +82,11 @@
               "reported_by": "hook",
               "hook_event": "prompt_submit"
             }
+          },
+          {
+            "type": "command",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/scripts/timeline.mjs\"",
+            "timeout": 5
           }
         ]
       }
@@ -89,6 +104,11 @@
               "reported_by": "hook",
               "hook_event": "session_end"
             }
+          },
+          {
+            "type": "command",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/scripts/timeline.mjs\"",
+            "timeout": 5
           },
           {
             "type": "command",

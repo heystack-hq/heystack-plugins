@@ -12,7 +12,7 @@
       "name": "heystack",
       "source": "./plugins/heystack",
       "description": "Heystack observability for your coding agent: the hosted MCP server (investigate incidents, traces, sessions, AI usage; manage apps, keys, alerts) plus the heystack-setup and heystack-investigate skills.",
-      "version": "1.6.0",
+      "version": "1.8.0",
       "author": {
         "name": "Heystack"
       },
@@ -35,7 +35,7 @@
       "name": "heystack-setup",
       "source": "./plugins/heystack-setup",
       "description": "Set up Heystack: Next.js, Node, Cloudflare Workers and Agents, the browser, iOS, Android and Python, plus Lovable, Bolt, v0 and Replit apps. Skill only; install `heystack` for the MCP server too.",
-      "version": "0.7.0",
+      "version": "0.8.0",
       "author": {
         "name": "Heystack"
       },
@@ -55,8 +55,8 @@
     {
       "name": "heystack-timeline",
       "source": "./plugins/heystack-timeline",
-      "description": "Optional: show your coding agent's steps (file paths, command purposes, and the commit SHA and pull-request URL of its fix) on the Heystack investigation timeline. Requires the heystack plugin.",
-      "version": "0.2.0",
+      "description": "Optional: show your coding agent's steps (file paths, command purposes, and the commit SHA and pull-request URL of its fix) on the Heystack investigation timeline. Uses the heystack plugin, or a personal token when Heystack was added with claude mcp add.",
+      "version": "0.3.0",
       "author": {
         "name": "Heystack"
       },

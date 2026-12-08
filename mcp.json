@@ -2,7 +2,7 @@
   "mcpServers": {
     "heystack": {
       "type": "streamable-http",
-      "url": "https://mcp.heystack.dev/mcp?toolsets=core,manage"
+      "url": "https://mcp.heystack.dev/mcp"
     }
   }
 }

@@ -63,7 +63,7 @@ description: >-
 
 Heystack is observability + security for AI apps. JavaScript runtimes use the runtime-aware `@heystack/otel` package. iOS apps use the Heystack Swift package. Android apps send standard OTLP/HTTP JSON directly to `https://ingest.heystack.dev/v1/logs`; there is no Heystack Android SDK. Python and other languages use their official OpenTelemetry SDK. **Using the wrong JavaScript entry breaks the app or silently sends nothing**, so detect the runtime first.
 
-> **Requires `@heystack/otel` `>=0.20.0` (prefer latest).** 0.20.0 adds users (`setUser`, `identify`), events (`track`, `feedback`), automatic releases, settings you change in the console without a redeploy, and a build command for source maps and releases (`npx @heystack/otel <command>`). For Workers, Cloudflare native OTel is still the preferred path: it exports the platform trace and log tree, while the SDK adds business context. Direct SDK export is only a compatibility fallback when native tracing is unavailable.
+> **Requires `@heystack/otel` `>=0.21.0` (prefer latest).** 0.20.0 adds users (`setUser`, `identify`), events (`track`, `feedback`), automatic releases, settings you change in the console without a redeploy, and a build command for source maps and releases (`npx @heystack/otel <command>`). For Workers, Cloudflare native OTel is still the preferred path: it exports the platform trace and log tree, while the SDK adds business context. Direct SDK export is only a compatibility fallback when native tracing is unavailable.
 
 A complete setup has these steps: key (Step 0), runtime (Steps 1–3), **who the user is** (Step 4), **which release and where in the code** (Step 5), AI calls and optional AI safety (Step 6), and verification (Steps 7–8). Do not stop after Step 3: Steps 4 and 5 are what let the console name the people affected by an issue and point at the line of code and the commit.
 
@@ -89,16 +89,16 @@ Every raw key is shown once. **Never paste one into committed source.**
 - **Python, Go, Java, Ruby, .NET, Rust and other languages:** no `package.json` for the server. **Do not install `@heystack/otel`**; apply pattern E.
 - **An app built with Lovable, Bolt, v0 or Replit:** apply pattern H (it tells you which JavaScript pattern to use).
 
-For JavaScript runtimes, check the lockfile in the project root and install with the `>=0.20.0` pin:
+For JavaScript runtimes, check the lockfile in the project root and install with the `>=0.21.0` pin:
 
 | Lockfile | Manager | Install command |
 |---|---|---|
-| `pnpm-lock.yaml` | pnpm | `pnpm add "@heystack/otel@>=0.20.0"` |
-| `yarn.lock` | yarn | `yarn add "@heystack/otel@>=0.20.0"` |
-| `bun.lockb` | bun | `bun add "@heystack/otel@>=0.20.0"` |
-| `package-lock.json` (or none) | npm | `npm install "@heystack/otel@>=0.20.0"` |
+| `pnpm-lock.yaml` | pnpm | `pnpm add "@heystack/otel@>=0.21.0"` |
+| `yarn.lock` | yarn | `yarn add "@heystack/otel@>=0.21.0"` |
+| `bun.lockb` | bun | `bun add "@heystack/otel@>=0.21.0"` |
+| `package-lock.json` (or none) | npm | `npm install "@heystack/otel@>=0.21.0"` |
 
-If the project already has an older `@heystack/otel`, upgrade it to `>=0.20.0`: no code changes are required.
+If the project already has an older `@heystack/otel`, upgrade it to `>=0.21.0`: no code changes are required.
 
 ## Step 2 — Detect the runtime, then apply the matching pattern
 
@@ -157,7 +157,7 @@ Destination names must match the dashboard. `persist = false` exports without al
 #### 2. Install the native-first SDK for business context
 
 ```bash
-npm install "@heystack/otel@>=0.20.0"
+npm install "@heystack/otel@>=0.21.0"
 ```
 
 Always import from `@heystack/otel/workers` in a Worker; never import `@heystack/otel/node` there (the Node SDK cannot run on workerd).
@@ -260,7 +260,9 @@ const heystack = await instrumentWeb({
 ```
 `instrumentWeb` resolves to a **handle** with `identify`, `group`, `reset`, `track`, `page`, `feedback` and `consent` (calling the handle itself stops it, as the 0.19 stop function did). Anywhere else in the app, `import { heystack } from "@heystack/otel/web"` gives the same methods without passing the handle around; calls made before `instrumentWeb` resolves are kept and run once it does. It is a **no-op on the server** (SSR-safe). A session lasts for the browser tab and ends after 30 minutes without activity, on `reset()`, or when a different user signs in.
 
-The rrweb recorder **ships inside `@heystack/otel`** (nothing else to install) and uploads **cross-origin with no CORS setup**. **Replay is switched on and sampled from the console** — tell the user to enable it under **Data & privacy → Session replay** (`/settings/app/<app id>/data`) for the app (nothing records until it's enabled there). Masking is strict by default (all page text and inputs masked); fine-tune in the DOM with `data-hs-mask` (mask an element), `data-hs-block` (block a region), `data-hs-unmask` (reveal a trusted element). The optional `sampleRate` is only a local override.
+The rrweb recorder **ships inside `@heystack/otel`** (nothing else to install) and uploads **cross-origin with no CORS setup**. **Replay is switched on and sampled from the console** — tell the user to enable it under **Data & privacy → Session replay** (`/settings/app/<app id>/data`) for the app (nothing records until it's enabled there). Masking is strict by default (all page text and inputs masked); fine-tune in the DOM with `data-hs-mask` (mask an element), `data-hs-block` (block a region), `data-hs-unmask` (reveal a trusted element). The optional `sampleRate` is only a local override. Switched on without a rate it records 10% of visits; raise it while testing, then confirm with `heystack_verify_setup` (it warns when replay is on but no recording arrived).
+
+**Visits without tracing (0.21.0+):** every same-origin request (and every backend listed in `tracePropagationTargets`) carries the visitor's session to your server even with `tracing` off, so a visit in **Users & sessions** shows its requests next to its browser errors, events and replay. Nothing to add in code. If the API is on another origin, list it in `tracePropagationTargets` and allow `traceparent` and `tracestate` in its CORS settings; `heystack_verify_setup` warns (`session_ids`) when requests don't carry the visit.
 
 **Browser error collection (on by default):** `instrumentWeb` also captures uncaught errors (`window.onerror` + `unhandledrejection`) and `console.error` as logs — they appear in **Explore › Logs** (and each uncaught error with a stack or a type is also an issue under **Issues**, with its title, count and stack; affected people, a suspect release and fix verification come from request traces), stamped with the page URL, the session, the anonymous visitor id and (after `identify`) the user, so each error links to its session replay and, if tracing is on, its trace. Options: `errors: false` to disable, `captureConsole: 'warn' | 'error' | false` (default `'error'`; `'warn'` also captures `console.warn`). The release comes from the build step in Step 5 (or pass `version` / `build`), so a browser regression is attributed to the release that introduced it, and the stack is mapped to your own code. Console capture is rate-capped and never traces its own upload (no self-export loop).
 
@@ -271,7 +273,7 @@ import { reportBug } from "@heystack/otel/web";
 await reportBug({ message: userText, email: currentUser?.email, context: { screen: "checkout" } });
 ```
 
-**Browser distributed tracing (optional):** pass `tracing: true` (and a `traceSampleRate`, 0–1) to also emit a real CLIENT span per outbound `fetch` and propagate W3C context — so a browser→API call shows as ONE connected trace and a `web → api` service-map edge (view the map as **All apps** for the org-wide topology). It also carries the visitor's session to your own server, so server spans and events join the same visit (never to third parties, never the user id). Off by default (adds backend span volume), head-sampled, and never traces its own upload (no self-export loop). Independent of replay. A listed cross-origin backend must allow `traceparent` and `tracestate` in CORS.
+**Browser distributed tracing (optional):** pass `tracing: true` (and a `traceSampleRate`, 0–1) to also emit a real CLIENT span per outbound `fetch` and propagate W3C context — so a browser→API call shows as ONE connected trace and a `web → api` service-map edge (view the map as **All apps** for the org-wide topology). It also carries the visitor's session to your own server, so server spans and events join the same visit (never to third parties, never the user id); from 0.21.0 that carry happens without `tracing` too. Off by default (adds backend span volume), head-sampled, and never traces its own upload (no self-export loop). Independent of replay. A listed cross-origin backend must allow `traceparent` and `tracestate` in CORS.
 
 **Page views and clicks (autocapture)** are switched on in the console (**Settings › App › Data & privacy › Autocapture**), not in code: there is no `autocapture: true` option (only `autocapture: false`, to keep it off). See *Product activity* below.
 
@@ -401,7 +403,7 @@ Paste-in block for a browser-only app (Lovable, Bolt Vite):
 ```text
 Add Heystack monitoring to the browser side of this app.
 Follow the "Browser / web frontend" section of https://heystack.dev/heystack-setup.md.
-- Install "@heystack/otel@>=0.20.0".
+- Install "@heystack/otel@>=0.21.0".
 - Start Heystack once, in the app's client entry (src/main.tsx), with the service name "my-app".
 - Read the key from VITE_HEYSTACK_WEB_KEY. It is a public, send-only Heystack browser key (hs_web_...).
 - After sign-in call heystack.identify(user.id) with the sign-in library's user id (never an email); call heystack.reset() on sign-out.
@@ -413,7 +415,7 @@ Paste-in block for a Next.js app (v0, Bolt Next.js):
 ```text
 Add Heystack monitoring to this Next.js app.
 Follow the Next.js and "Browser / web frontend" sections of https://heystack.dev/heystack-setup.md, with the service name "my-app".
-- Install "@heystack/otel@>=0.20.0". Register Heystack in instrumentation.ts; the server key is read from HEYSTACK_API_KEY.
+- Install "@heystack/otel@>=0.21.0". Register Heystack in instrumentation.ts; the server key is read from HEYSTACK_API_KEY.
 - In a "use client" component mounted once in app/layout.tsx, start the browser side with the public browser key from NEXT_PUBLIC_HEYSTACK_WEB_KEY.
 - Where the server knows who is signed in, call setUser({ id: user.id }) from @heystack/otel/next; in the browser call heystack.identify(user.id) after sign-in and heystack.reset() on sign-out. Never use an email as the id.
 - Never put the server key in browser code or in a NEXT_PUBLIC_ variable.
@@ -571,7 +573,7 @@ npx @heystack/otel doctor
 - Confirm `HEYSTACK_API_KEY` is actually set in the running environment.
 - For `@heystack/otel/node`, pass `debug: true` to see OTel export logs.
 - Confirm the `service` here matches the app's service name in the console.
-- Confirm `@heystack/otel` is `>=0.20.0` (older versions miss users, events, automatic releases and the console's settings; very old ones silently send nothing on OpenNext/workerd or — pre-0.3.2 — can loop the ingest POST).
+- Confirm `@heystack/otel` is `>=0.21.0` (older versions miss users, events, automatic releases and the console's settings; very old ones silently send nothing on OpenNext/workerd or — pre-0.3.2 — can loop the ingest POST).
 - On standalone Cloudflare Workers, confirm `ctx.tracing` is available and both native destinations report successful delivery. `nodejs_compat` is only required by direct compatibility mode, not the native path.
 - Heavy Node startup or overhead? Pass a slimmer `instrumentations: [...]` array to `initHeystack` instead of the default `getNodeAutoInstrumentations()` (which patches ~40 libs).
 - For a Next app on OpenNext/Cloudflare, the `/next` entry handles workerd automatically — no separate Workers wiring needed. If spans still don't show, call `flushHeystack()` from a response hook for guaranteed delivery.
@@ -581,9 +583,10 @@ npx @heystack/otel doctor
 
 Close the loop so the user (and you) can see data without leaving the editor:
 
-1. If the Heystack MCP tools (names starting with `heystack`) aren't available yet, connect the Heystack MCP server — Claude Code: `claude mcp add --transport http heystack https://mcp.heystack.dev/mcp` (then `/mcp` to sign in), or the plugin `/plugin install heystack@heystack` from `heystack-hq/heystack-plugins`; other clients: **Settings › Organisation › Coding agents & API** in the console (https://console.heystack.dev/settings/org/agents) has the snippet per client.
+1. If the Heystack MCP tools (names starting with `heystack`) aren't available yet, connect the Heystack MCP server — Claude Code: `claude mcp add --transport http heystack https://mcp.heystack.dev/mcp` (then `/mcp` to sign in), or the plugin `/plugin install heystack@heystack` from `heystack-hq/heystack-plugins`; Codex: `codex mcp add heystack --url https://mcp.heystack.dev/mcp` then `codex mcp login heystack`; other clients: **Settings › Organisation › Coding agents & API** in the console (https://console.heystack.dev/settings/org/agents) has the snippet per client.
 2. Run `heystack_verify_setup` with the app id (from `heystack_list_apps`) and `wait_seconds: 120`. It polls until telemetry arrives and returns pass/warn/fail checks with concrete fixes: signals (traces, logs, metrics, replay), runtime entry, error capture, releases, gen-AI enrichment and sampling, and the setup checklist rows **users identified** (Step 4), **build is a commit** and **source maps for the latest release** (Step 5), and **SDK version and capability** (each part of the app reports which SDK version it runs). Apply the fixes, make one more request, and run it again.
 3. Hand the user the returned `console_url` so they can see their first data. From here the `heystack-investigate` skill takes over for "why is X broken?" questions.
+4. Tell the user how fixes come back to you: every issue in the console has a **Fix with AI** button (also in alert emails and Slack messages) that opens their coding agent with the issue key and the steps. A pull request that says `Fixes HS-<issue key>` is linked to the issue, and with the Heystack GitHub App installed Heystack follows it to the merge, confirms the fix in the release that carries it, and resolves the issue.
 
 ## Runtime decision table (quick reference)
 
